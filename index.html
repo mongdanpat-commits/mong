@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>네온 브레이커 로그 (Neon Breaker Rogue)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Orbitron', sans-serif;
+            background-color: #080811;
+            color: #ffffff;
+            touch-action: manipulation;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Neon Glow Effects */
+        .neon-border-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4), inset 0 0 10px rgba(6, 182, 212, 0.2);
+            border: 1px solid rgba(6, 182, 212, 0.6);
+        }
+
+        .neon-border-pink {
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.4), inset 0 0 10px rgba(236, 72, 153, 0.2);
+            border: 1px solid rgba(236, 72, 153, 0.6);
+        }
+
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(6, 182, 212, 0.8), 0 0 20px rgba(6, 182, 212, 0.5);
+        }
+
+        .neon-text-pink {
+            text-shadow: 0 0 8px rgba(236, 72, 153, 0.8), 0 0 20px rgba(236, 72, 153, 0.5);
+        }
+
+        .neon-text-yellow {
+            text-shadow: 0 0 8px rgba(234, 179, 8, 0.8), 0 0 20px rgba(234, 179, 8, 0.5);
+        }
+
+        /* CRT Scanline Effect */
+        .scanline {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* Custom Scrollbar for Upgrades */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #06b6d4;
+            border-radius: 3px;
+        }
+
+        /* Pulse Animation */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.03); }
+        }
+
+        .pulse-btn {
+            animation: pulse-glow 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4 bg-gradient-to-b from-slate-950 via-slate-900 to-black select-none">
+
+    <!-- TOP HEADER / HUD -->
+    <header class="w-full max-w-4xl flex items-center justify-between bg-slate-900/80 backdrop-blur border border-slate-800 rounded-2xl p-3 mb-2 sm:mb-4 neon-border-cyan">
+        <div class="flex items-center space-x-3">
+            <div class="text-xl sm:text-2xl font-black font-orbitron tracking-wider text-cyan-400 neon-text-cyan flex items-center gap-2">
+                <svg class="w-6 h-6 inline-block animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                NEON BREAKER
+            </div>
+            <span class="text-xs bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full border border-pink-500/40 font-bold hidden sm:inline-block">ROGUE</span>
+        </div>
+
+        <div class="flex items-center space-x-4 sm:space-x-6 text-sm font-bold">
+            <!-- Score -->
+            <div class="text-center">
+                <div class="text-xs text-slate-400">SCORE</div>
+                <div id="score-display" class="font-orbitron text-base sm:text-xl text-yellow-400 neon-text-yellow">0</div>
+            </div>
+            <!-- Stage -->
+            <div class="text-center">
+                <div class="text-xs text-slate-400">STAGE</div>
+                <div id="stage-display" class="font-orbitron text-base sm:text-xl text-cyan-300">1</div>
+            </div>
+            <!-- Coins -->
+            <div class="text-center">
+                <div class="text-xs text-slate-400">CRYSTALS</div>
+                <div id="coin-display" class="font-orbitron text-base sm:text-xl text-pink-400 neon-text-pink flex items-center justify-center gap-1">
+                    <span>💎</span> <span id="coin-val">0</span>
+                </div>
+            </div>
+            <!-- AI Cyber Terminal Button -->
+            <button id="ai-oracle-btn" class="p-2 px-3 rounded-xl bg-purple-900/60 hover:bg-purple-800/80 text-purple-300 transition-all border border-purple-500/50 font-orbitron font-bold text-xs flex items-center gap-1 shadow-lg shadow-purple-900/30">
+                <span class="animate-pulse">🤖</span> <span class="hidden sm:inline">AI CORE</span>
+            </button>
+            <!-- Mute Button -->
+            <button id="sound-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all border border-slate-700">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN GAME CONTAINER -->
+    <main class="relative w-full max-w-4xl flex-1 flex flex-col items-center justify-center">
+        
+        <!-- Canvas Wrapper -->
+        <div id="canvas-wrapper" class="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-slate-950 rounded-2xl overflow-hidden neon-border-cyan shadow-2xl">
+            <!-- Game Canvas -->
+            <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+            
+            <!-- CRT Overlay -->
+            <div class="scanline absolute inset-0 opacity-30 pointer-events-none"></div>
+
+            <!-- AI Live Cyber Commentary HUD -->
+            <div id="ai-commentary-hud" class="absolute top-2 left-4 right-4 bg-slate-900/90 border border-purple-500/40 rounded-xl px-3 py-1.5 text-xs text-purple-300 font-orbitron flex items-center justify-between opacity-0 transition-all duration-500 pointer-events-none backdrop-blur-sm z-10">
+                <div class="flex items-center gap-2 overflow-hidden">
+                    <span class="text-purple-400 font-bold shrink-0">🤖 MATRIX AI:</span>
+                    <span id="ai-commentary-text" class="text-slate-200 truncate">시스템 가동 준비 완료.</span>
+                </div>
+                <span class="text-[10px] text-purple-400/60 shrink-0">GEMINI 3.1</span>
+            </div>
+
+            <!-- Combo Overlay Popup -->
+            <div id="combo-display" class="absolute top-10 left-1/2 -translate-x-1/2 font-orbitron font-black text-2xl sm:text-4xl text-yellow-300 opacity-0 transition-all duration-300 transform scale-50 pointer-events-none drop-shadow-[0_0_12px_rgba(234,179,8,0.8)] z-10">
+                COMBO x2!
+            </div>
+
+            <!-- UI OVERLAYS -->
+            
+            <!-- START / MENU OVERLAY -->
+            <div id="menu-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+                <h1 class="text-4xl sm:text-6xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-pink-500 to-yellow-400 mb-2 tracking-widest drop-shadow-lg">
+                    NEON BREAKER
+                </h1>
+                <p class="text-slate-400 text-sm sm:text-base max-w-md mb-8">
+                    차원을 넘나드는 네온 블록 깨기! 블록을 부수고 크리스탈을 수집하여 파괴적인 파워업을 강화하세요.
+                </p>
+
+                <div class="space-y-4 w-full max-w-xs">
+                    <button id="start-btn" class="w-full py-4 rounded-xl font-black font-orbitron text-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0 pulse-btn">
+                        게임 시작 (START)
+                    </button>
+                    <button id="open-shop-main-btn" class="w-full py-3 rounded-xl font-bold font-orbitron text-slate-200 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 transition-all flex items-center justify-center gap-2">
+                        <span>💎 연구소 & 강화 (SHOP)</span>
+                    </button>
+                </div>
+
+                <!-- Controls info -->
+                <div class="mt-8 text-xs text-slate-500 flex gap-4">
+                    <span>🖱️ 마우스 / 터치 드래그</span>
+                    <span>⌨️ 좌우 방향키</span>
+                    <span>[SPACE] 일시정지</span>
+                </div>
+            </div>
+
+            <!-- UPGRADE SHOP OVERLAY -->
+            <div id="shop-overlay" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col p-4 sm:p-6 z-30 hidden">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black font-orbitron text-pink-400 neon-text-pink">CYBER LAB (상설 강화)</h2>
+                        <p class="text-xs text-slate-400">크리스탈을 소비하여 패들과 볼의 능력치를 영구 강화합니다.</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400">보유 크리스탈</span>
+                        <div class="text-lg sm:text-xl font-orbitron font-bold text-pink-400">💎 <span id="shop-crystal-val">0</span></div>
+                    </div>
+                </div>
+
+                <!-- Shop Cards Container -->
+                <div class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pr-1" id="shop-items-container">
+                    <!-- Dynamic Shop Items loaded via JS -->
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-800 flex justify-end">
+                    <button id="close-shop-btn" class="px-6 py-2.5 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
+                        닫기 (CLOSE)
+                    </button>
+                </div>
+            </div>
+
+            <!-- IN-RUN ROGUE UPGRADE OVERLAY (Stage Clear Choice) -->
+            <div id="rogue-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 z-20 hidden">
+                <div class="text-xs font-orbitron text-cyan-400 font-bold tracking-widest mb-1">STAGE CLEAR!</div>
+                <h2 class="text-2xl sm:text-3xl font-black font-orbitron text-yellow-400 neon-text-yellow mb-1">차원 전술 선택</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mb-4 text-center">다음 스테이지 진입 전 하나 모듈을 선택하세요.</p>
+
+                <div id="rogue-cards-container" class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl mb-4">
+                    <!-- Rogue cards injected via JS -->
+                </div>
+
+                <!-- AI Glitch Perk Synthesis Button -->
+                <button id="ai-synth-perk-btn" class="w-full max-w-2xl py-3 px-4 rounded-xl font-orbitron font-bold text-xs sm:text-sm bg-gradient-to-r from-purple-900/80 via-indigo-900/80 to-purple-900/80 hover:from-purple-800 hover:to-indigo-800 border border-purple-500/60 text-purple-200 flex items-center justify-center gap-2 shadow-lg shadow-purple-950/50 transition-all transform hover:scale-[1.01] active:scale-95">
+                    <span class="animate-spin text-base">✨</span>
+                    <span>🤖 AI 코어 파워업 합성 (GEMINI EXPERIMENTAL PERK)</span>
+                </button>
+            </div>
+
+            <!-- AI TERMINAL / ORACLE MODAL OVERLAY -->
+            <div id="ai-oracle-modal" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col p-4 sm:p-6 z-40 hidden">
+                <div class="flex items-center justify-between border-b border-purple-900/60 pb-3 mb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 rounded-full bg-purple-500 animate-ping"></div>
+                        <h2 class="text-lg sm:text-xl font-black font-orbitron text-purple-400 neon-text-pink">CYBER MATRIX AI TERMINAL</h2>
+                    </div>
+                    <button id="close-ai-modal-btn" class="text-slate-400 hover:text-white font-bold p-1">✕</button>
+                </div>
+
+                <!-- Chat Messages History -->
+                <div id="ai-chat-history" class="flex-1 overflow-y-auto space-y-3 p-2 bg-slate-900/50 border border-slate-800 rounded-xl mb-3 text-xs sm:text-sm">
+                    <div class="p-3 bg-purple-950/40 border border-purple-800/40 rounded-xl text-purple-200">
+                        <div class="font-bold font-orbitron text-purple-400 mb-1">🤖 MATRIX AI CORE v3.1</div>
+                        접속을 환영합니다, 조종사님. 저는 사이버 브레이커 지원 AI 매트릭스입니다. 전략 조언, 스테이지 분석, 공략 팁 또는 특수 가동 코드가 필요하신가요?
+                    </div>
+                </div>
+
+                <!-- Quick Prompts Buttons -->
+                <div class="flex gap-2 mb-3 overflow-x-auto pb-1 text-xs">
+                    <button class="quick-prompt-btn bg-slate-800 hover:bg-purple-900/50 border border-purple-500/30 text-purple-300 px-3 py-1.5 rounded-lg whitespace-nowrap">💡 현재 스테이지 공략 팁</button>
+                    <button class="quick-prompt-btn bg-slate-800 hover:bg-purple-900/50 border border-purple-500/30 text-purple-300 px-3 py-1.5 rounded-lg whitespace-nowrap">💎 효율적 연구소 강화 추천</button>
+                    <button class="quick-prompt-btn bg-slate-800 hover:bg-purple-900/50 border border-purple-500/30 text-purple-300 px-3 py-1.5 rounded-lg whitespace-nowrap">🔥 해킹 시크릿 코드 요청</button>
+                </div>
+
+                <!-- Input Box -->
+                <form id="ai-chat-form" class="flex gap-2">
+                    <input id="ai-chat-input" type="text" placeholder="사이버 AI에게 무엇이든 물어보세요..." class="flex-1 bg-slate-900 border border-purple-500/40 focus:border-purple-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 outline-none">
+                    <button type="submit" id="ai-chat-send-btn" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 font-bold font-orbitron text-xs sm:text-sm text-white rounded-xl transition-all flex items-center gap-1">
+                        전송
+                    </button>
+                </form>
+            </div>
+
+            <!-- GAME OVER OVERLAY -->
+            <div id="gameover-overlay" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 z-20 hidden">
+                <div class="text-red-500 font-orbitron font-black text-4xl sm:text-6xl tracking-widest mb-2 drop-shadow-[0_0_15px_rgba(239,68,68,0.8)] animate-bounce">
+                    GAME OVER
+                </div>
+                <p id="gameover-reason" class="text-slate-400 text-sm mb-6">모든 에너지 코어가 파괴되었습니다.</p>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 w-full max-w-xs mb-6 space-y-2 text-center">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">최종 점수</span>
+                        <span id="final-score" class="font-orbitron font-bold text-yellow-400">0</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">도달 스테이지</span>
+                        <span id="final-stage" class="font-orbitron font-bold text-cyan-400">1</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">획득 크리스탈</span>
+                        <span id="final-crystals" class="font-orbitron font-bold text-pink-400">💎 +0</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 w-full max-w-xs">
+                    <button id="restart-btn" class="flex-1 py-3 rounded-xl font-bold font-orbitron bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all shadow-lg shadow-cyan-500/30">
+                        재도전
+                    </button>
+                    <button id="open-shop-gameover-btn" class="py-3 px-4 rounded-xl font-bold font-orbitron bg-slate-800 hover:bg-slate-700 text-pink-400 border border-pink-500/40">
+                        💎 강화
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAUSE OVERLAY -->
+            <div id="pause-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center z-20 hidden">
+                <h2 class="text-3xl font-black font-orbitron text-cyan-400 mb-4 tracking-widest">PAUSED</h2>
+                <button id="resume-btn" class="px-8 py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold font-orbitron rounded-xl transition-all shadow-lg shadow-cyan-500/20">
+                    게임 재개
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Touch / Mobile Helper Controls Bar -->
+        <div class="w-full flex items-center justify-between mt-3 px-1 text-slate-400 text-xs">
+            <div class="flex gap-2">
+                <span class="bg-slate-900 border border-slate-800 px-2 py-1 rounded">🛡️ 패들 실드: <span id="shield-indicator" class="text-cyan-400 font-bold">READY</span></span>
+                <span class="bg-slate-900 border border-slate-800 px-2 py-1 rounded">🔫 레이저: <span id="laser-indicator" class="text-pink-400 font-bold">LOCKED</span></span>
+            </div>
+            <button id="pause-toggle-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded-lg border border-slate-700 font-bold">
+                ⏸️ Pause
+            </button>
+        </div>
+    </main>
+
+    <footer class="w-full max-w-4xl text-center text-slate-600 text-xs mt-3">
+        Neon Breaker Rogue &copy; 2026 - HTML5 Canvas & Synthesized Web Audio Powered
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. WEB AUDIO SYNTHESIZER (NO EXTERNAL ASSETS)
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playPop(freq = 400, type = 'sine', duration = 0.08) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 0.3, this.ctx.currentTime + duration);
+                    
+                    gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e) {}
+            }
+
+            playBounce() {
+                this.playPop(300, 'triangle', 0.05);
+            }
+
+            playHitBrick(hp = 1) {
+                const baseFreq = 400 + (hp * 120);
+                this.playPop(baseFreq, 'square', 0.07);
+            }
+
+            playLaser() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.15);
+
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.15);
+                } catch(e) {}
+            }
+
+            playPowerup() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start();
+                    osc.stop(now + 0.2);
+                } catch(e) {}
+            }
+
+            playExplosion() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.exponentialRampToValueAtTime(30, now + 0.3);
+
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start();
+                    osc.stop(now + 0.3);
+                } catch(e) {}
+            }
+        }
+
+        const audio = new SoundEngine();
+
+        // ==========================================
+        // 1.5. GEMINI LLM API INTEGRATION
+        // ==========================================
+        async function callGeminiAPI(userQuery, systemPrompt = "", responseSchema = null) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }]
+            };
+
+            if (systemPrompt) {
+                payload.systemInstruction = { parts: [{ text: systemPrompt }] };
+            }
+
+            if (responseSchema) {
+                payload.generationConfig = {
+                    responseMimeType: "application/json",
+                    responseSchema: responseSchema
+                };
+            }
+
+            let backoff = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+                } catch (e) {
+                    if (attempt === 2) {
+                        console.error("Gemini API error:", e);
+                        return null;
+                    }
+                    await new Promise(r => setTimeout(r, backoff));
+                    backoff *= 2;
+                }
+            }
+        }
+
+        // Display Cyber AI Live HUD Commentary
+        let commentaryTimeout = null;
+        function triggerAIHUDCommentary(msg) {
+            const hud = document.getElementById('ai-commentary-hud');
+            const txt = document.getElementById('ai-commentary-text');
+            if (!hud || !txt) return;
+
+            txt.textContent = msg;
+            hud.classList.remove('opacity-0', 'pointer-events-none');
+            hud.classList.add('opacity-100');
+
+            if (commentaryTimeout) clearTimeout(commentaryTimeout);
+            commentaryTimeout = setTimeout(() => {
+                hud.classList.remove('opacity-100');
+                hud.classList.add('opacity-0', 'pointer-events-none');
+            }, 4500);
+        }
+
+        // Fetch AI Boss Taunts on Stage Start
+        async function fetchAIBossTaunt(stageNum) {
+            const prompt = `Game state: Player just entered Stage ${stageNum}. Act as CYBER BOSS OMEGA in a futuristic neon brick breaker rogue game. Provide a short, badass 1-sentence taunt in Korean.`;
+            const system = "You are an futuristic sci-fi arcade boss AI. Respond in Korean with 1 sharp, thrilling cyberpunk taunt sentence.";
+            
+            const reply = await callGeminiAPI(prompt, system);
+            if (reply) {
+                triggerAIHUDCommentary(`[STAGE ${stageNum} BOSS]: "${reply.trim()}"`);
+            }
+        }
+
+        // Generate Dynamic AI Perk via Gemini API
+        async function generateAIGlitchPerk() {
+            const btn = document.getElementById('ai-synth-perk-btn');
+            if (!btn) return;
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin text-base">⏳</span> <span>AI 파워업 연산 중...</span>`;
+
+            const prompt = `Generate a single creative rogue powerup module for a futuristic paddle brick breaker game at Stage ${stage}. Respond in JSON with keys: "name" (Korean, cool cyber title), "desc" (Korean, short description), "effectType" (one of: MULTI, LASER, SHIELD, FIRE), "icon" (emoji).`;
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    name: { type: "STRING" },
+                    desc: { type: "STRING" },
+                    effectType: { type: "STRING" },
+                    icon: { type: "STRING" }
+                },
+                propertyOrdering: ["name", "desc", "effectType", "icon"]
+            };
+
+            const jsonStr = await callGeminiAPI(prompt, "You generate game perks in JSON.", schema);
+            btn.disabled = false;
+            btn.innerHTML = `<span class="animate-spin text-base">✨</span> <span>🤖 AI 코어 파워업 합성 (GEMINI EXPERIMENTAL PERK)</span>`;
+
+            let perkData = null;
+            try {
+                if (jsonStr) perkData = JSON.parse(jsonStr);
+            } catch(e) {}
+
+            if (!perkData) {
+                perkData = {
+                    name: "양자 광선 과충전",
+                    desc: "AI가 생성한 임시 파워업! 패들 레이저와 공 분열이 동시에 강화됩니다.",
+                    effectType: "MULTI",
+                    icon: "🔮"
+                };
+            }
+
+            // Inject Custom AI Perk Card into Rogue Container
+            const container = document.getElementById('rogue-cards-container');
+            const card = document.createElement('div');
+            card.className = 'bg-gradient-to-b from-purple-900/60 to-indigo-950/80 border-2 border-purple-400 hover:border-pink-400 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:scale-105 transition-all text-center col-span-1 sm:col-span-3 shadow-xl shadow-purple-900/40 animate-pulse';
+            card.innerHTML = `
+                <div class="text-3xl mb-1">${perkData.icon || '⚡'}</div>
+                <div class="text-[10px] font-orbitron font-bold text-purple-300">🤖 GEMINI AI SYNTHESIZED PERK</div>
+                <h3 class="font-bold font-orbitron text-pink-300 text-base mb-1">${perkData.name}</h3>
+                <p class="text-xs text-slate-300 mb-3">${perkData.desc}</p>
+                <div class="py-2 bg-purple-500/20 border border-purple-400/40 text-purple-200 font-bold text-xs rounded-lg">즉시 창착 (APPLY AI MODULE)</div>
+            `;
+
+            card.addEventListener('click', () => {
+                if (perkData.effectType === 'MULTI') {
+                    applyPowerup('MULTIBALL');
+                } else if (perkData.effectType === 'LASER') {
+                    runPerks.laserRate += 2;
+                } else if (perkData.effectType === 'SHIELD') {
+                    runPerks.shieldCharges += 2;
+                } else {
+                    applyPowerup('FIREBALL');
+                }
+
+                stage += 1;
+                generateBricksForStage(stage);
+                gameState = 'PLAYING';
+                hideAllOverlays();
+                updateUI();
+                triggerAIHUDCommentary(`AI 모듈 [${perkData.name}] 장착 완료!`);
+            });
+
+            container.prepend(card);
+            audio.playPowerup();
+        }
+
+        // ==========================================
+        // 2. GAME STATE & PERMANENT SHOP UPGRADES
+        // ==========================================
+        const SAVE_KEY = 'NEON_BREAKER_SAVE_DATA_V1';
+
+        let shopData = {
+            crystals: 0,
+            upgrades: {
+                paddleWidth: 0,  // +10 width per lvl
+                ballSpeed: 0,    // +5% speed control
+                shieldMax: 0,    // +1 Shield charge
+                laserGun: 0,     // Unlocks paddle lasers
+                crystalBonus: 0  // +20% crystal drop rate
+            }
+        };
+
+        const SHOP_ITEMS_CONFIG = [
+            { id: 'paddleWidth', name: '패들 확장', desc: '패들의 넓이를 12% 확장합니다.', baseCost: 50, costMult: 1.8, maxLvl: 5, icon: '📏' },
+            { id: 'shieldMax', name: '에너지 실드', desc: '볼을 놓쳐도 1회 방어하는 하단 실드를 생성합니다.', baseCost: 100, costMult: 2.2, maxLvl: 3, icon: '🛡️' },
+            { id: 'laserGun', name: '네온 캐논', desc: '자동으로 사격하는 패들 레이저 포탑을 탑재합니다.', baseCost: 150, costMult: 2.5, maxLvl: 3, icon: '🔫' },
+            { id: 'crystalBonus', name: '탐욕의 코어', desc: '블록 파괴 시 크리스탈 드롭률이 25% 증가합니다.', baseCost: 40, costMult: 1.6, maxLvl: 5, icon: '💎' },
+            { id: 'ballSpeed', name: '관통 파워', desc: '공의 공격력과 내구도를 강화합니다.', baseCost: 60, costMult: 1.7, maxLvl: 5, icon: '⚡' }
+        ];
+
+        // UI Updates & Overlay Helpers
+        function updateUI() {
+            const scoreEl = document.getElementById('score-display');
+            if (scoreEl) scoreEl.textContent = Math.floor(score);
+            
+            const stageEl = document.getElementById('stage-display');
+            if (stageEl) stageEl.textContent = stage;
+            
+            const coinEl = document.getElementById('coin-val');
+            if (coinEl) coinEl.textContent = shopData.crystals;
+
+            const shopCrystalEl = document.getElementById('shop-crystal-val');
+            if (shopCrystalEl) shopCrystalEl.textContent = shopData.crystals;
+
+            const shieldEl = document.getElementById('shield-indicator');
+            if (shieldEl) {
+                shieldEl.textContent = runPerks.shieldCharges > 0 ? `${runPerks.shieldCharges} CHARGES` : 'OFFLINE';
+                shieldEl.className = runPerks.shieldCharges > 0 ? 'text-cyan-400 font-bold' : 'text-slate-500 font-bold';
+            }
+
+            const laserEl = document.getElementById('laser-indicator');
+            if (laserEl) {
+                laserEl.textContent = runPerks.laserRate > 0 ? `LVL ${runPerks.laserRate}` : 'LOCKED';
+                laserEl.className = runPerks.laserRate > 0 ? 'text-pink-400 font-bold' : 'text-slate-500 font-bold';
+            }
+        }
+
+        function hideAllOverlays() {
+            ['menu-overlay', 'shop-overlay', 'rogue-overlay', 'ai-oracle-modal', 'gameover-overlay', 'pause-overlay'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        }
+
+        function renderShopUI() {
+            const container = document.getElementById('shop-items-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            SHOP_ITEMS_CONFIG.forEach(item => {
+                const currentLvl = shopData.upgrades[item.id] || 0;
+                const isMax = currentLvl >= item.maxLvl;
+                const cost = Math.floor(item.baseCost * Math.pow(item.costMult, currentLvl));
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between hover:border-cyan-500/50 transition-all';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="text-2xl sm:text-3xl p-2 bg-slate-800 rounded-lg">${item.icon}</div>
+                        <div>
+                            <div class="font-bold font-orbitron text-slate-100 text-sm flex items-center gap-2">
+                                <span>${item.name}</span>
+                                <span class="text-xs px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800 font-normal">LVL ${currentLvl}/${item.maxLvl}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-0.5">${item.desc}</p>
+                        </div>
+                    </div>
+                    <button class="buy-btn px-3 py-2 rounded-lg font-orbitron font-bold text-xs ${isMax ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed' : (shopData.crystals >= cost ? 'bg-pink-600 hover:bg-pink-500 text-white shadow-lg shadow-pink-600/30' : 'bg-slate-800 text-slate-500 border border-slate-700 opacity-60')} transition-all shrink-0">
+                        ${isMax ? 'MAX' : `💎 ${cost}`}
+                    </button>
+                `;
+
+                if (!isMax) {
+                    const btn = card.querySelector('.buy-btn');
+                    btn.addEventListener('click', () => {
+                        if (shopData.crystals >= cost) {
+                            shopData.crystals -= cost;
+                            shopData.upgrades[item.id] = (shopData.upgrades[item.id] || 0) + 1;
+                            saveGameData();
+                            renderShopUI();
+                            audio.playPowerup();
+                        }
+                    });
+                }
+
+                container.appendChild(card);
+            });
+
+            const shopCrystalEl = document.getElementById('shop-crystal-val');
+            if (shopCrystalEl) shopCrystalEl.textContent = shopData.crystals;
+        }
+
+        const ROGUE_PERK_POOL = [
+            { type: 'MULTIBALL', title: '분열 코어', desc: '현재 전장에 즉시 에너지 볼 2개를 추가 생성합니다.', icon: '🔮' },
+            { type: 'FIREBALL', title: '플라즈마 오버드라이브', desc: '모든 볼을 6초간 관통형 화염볼로 변환합니다.', icon: '🔥' },
+            { type: 'LASER', title: '네온 레이저 타워', desc: '패들 레이저 연사 속도가 1단계 증가합니다.', icon: '🔫' },
+            { type: 'SHIELD', title: '긴급 에너지 실드', desc: '볼 추락 방지 하단 실드 충전 횟수를 +1 회복합니다.', icon: '🛡️' },
+            { type: 'PADDLE_SPEED', title: '사이오닉 오버클럭', desc: '패들 이동 속도와 민첩성이 25% 증가합니다.', icon: '⚡' }
+        ];
+
+        function showRogueChoiceOverlay() {
+            const container = document.getElementById('rogue-cards-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const shuffled = [...ROGUE_PERK_POOL].sort(() => 0.5 - Math.random()).slice(0, 3);
+
+            shuffled.forEach(perk => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 hover:border-cyan-400 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:scale-105 transition-all text-center shadow-lg';
+                card.innerHTML = `
+                    <div class="text-3xl mb-2">${perk.icon}</div>
+                    <h3 class="font-bold font-orbitron text-cyan-300 text-sm sm:text-base mb-1">${perk.title}</h3>
+                    <p class="text-xs text-slate-400 mb-3">${perk.desc}</p>
+                    <div class="py-1.5 bg-cyan-950 border border-cyan-800 text-cyan-300 font-bold text-xs rounded-lg">선택 (SELECT)</div>
+                `;
+
+                card.addEventListener('click', () => {
+                    if (perk.type === 'MULTIBALL') applyPowerup('MULTIBALL');
+                    else if (perk.type === 'FIREBALL') applyPowerup('FIREBALL');
+                    else if (perk.type === 'LASER') runPerks.laserRate += 1;
+                    else if (perk.type === 'SHIELD') runPerks.shieldCharges += 1;
+                    else if (perk.type === 'PADDLE_SPEED') runPerks.paddleSpeed += 0.25;
+
+                    stage += 1;
+                    generateBricksForStage(stage);
+                    gameState = 'PLAYING';
+                    hideAllOverlays();
+                    updateUI();
+                    fetchAIBossTaunt(stage);
+                });
+
+                container.appendChild(card);
+            });
+
+            hideAllOverlays();
+            document.getElementById('rogue-overlay').classList.remove('hidden');
+        }
+
+        let comboTimeout = null;
+        function showComboText(msg) {
+            const el = document.getElementById('combo-display');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'scale-50');
+            el.classList.add('opacity-100', 'scale-110');
+            if (comboTimeout) clearTimeout(comboTimeout);
+            comboTimeout = setTimeout(() => {
+                el.classList.remove('opacity-100', 'scale-110');
+                el.classList.add('opacity-0', 'scale-50');
+            }, 1200);
+        }
+
+        function triggerGameOver(reason) {
+            gameState = 'GAMEOVER';
+            audio.playExplosion();
+
+            document.getElementById('gameover-reason').textContent = reason || '모든 에너지 코어가 파괴되었습니다.';
+            document.getElementById('final-score').textContent = Math.floor(score);
+            document.getElementById('final-stage').textContent = stage;
+            document.getElementById('final-crystals').textContent = `💎 +${sessionCrystals}`;
+
+            hideAllOverlays();
+            document.getElementById('gameover-overlay').classList.remove('hidden');
+        }
+
+        function pauseGame() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                document.getElementById('pause-overlay').classList.remove('hidden');
+            }
+        }
+
+        function resumeGame() {
+            if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                document.getElementById('pause-overlay').classList.add('hidden');
+            }
+        }
+
+        function loadSaveData() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    shopData.crystals = parsed.crystals || 0;
+                    shopData.upgrades = { ...shopData.upgrades, ...(parsed.upgrades || {}) };
+                }
+            } catch(e) {}
+            updateUI();
+        }
+
+        function saveGameData() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(shopData));
+            } catch(e) {}
+            updateUI();
+        }
+
+        // ==========================================
+        // 3. CANVAS & PHYSICS SETUP
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let logicalWidth = 800;
+        let logicalHeight = 500;
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Game Variables
+        let gameState = 'MENU'; // MENU, PLAYING, PAUSED, ROGUE_CHOICE, GAMEOVER
+        let score = 0;
+        let stage = 1;
+        let sessionCrystals = 0;
+        let comboCount = 0;
+        let comboTimer = 0;
+
+        // Entities
+        let paddle = {};
+        let balls = [];
+        let bricks = [];
+        let particles = [];
+        let powerups = [];
+        let lasers = [];
+
+        // Rogue Perks in current run
+        let runPerks = {
+            multiBallCount: 0,
+            fireBall: false,
+            laserRate: 0,
+            paddleSpeed: 1,
+            shieldCharges: 0
+        };
+
+        // Key states
+        const keys = { left: false, right: false };
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'Space') {
+                if (gameState === 'PLAYING') pauseGame();
+                else if (gameState === 'PAUSED') resumeGame();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        });
+
+        // Mouse & Touch Controls
+        function handlePointerMove(clientX) {
+            if (gameState !== 'PLAYING') return;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (clientX - rect.left) * (logicalWidth / rect.width);
+            paddle.x = mouseX - paddle.w / 2;
+            if (paddle.x < 0) paddle.x = 0;
+            if (paddle.x + paddle.w > logicalWidth) paddle.x = logicalWidth - paddle.w;
+        }
+
+        canvas.addEventListener('mousemove', (e) => handlePointerMove(e.clientX));
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        // ==========================================
+        // 4. GAME INIT & LEVEL GENERATOR
+        // ==========================================
+        function initGameRun() {
+            score = 0;
+            stage = 1;
+            sessionCrystals = 0;
+            comboCount = 0;
+
+            runPerks = {
+                multiBallCount: 0,
+                fireBall: false,
+                laserRate: shopData.upgrades.laserGun,
+                paddleSpeed: 1,
+                shieldCharges: shopData.upgrades.shieldMax
+            };
+
+            initPaddleAndBall();
+            generateBricksForStage(stage);
+            
+            gameState = 'PLAYING';
+            hideAllOverlays();
+            updateUI();
+
+            fetchAIBossTaunt(stage);
+        }
+
+        function initPaddleAndBall() {
+            const baseW = 110 + (shopData.upgrades.paddleWidth * 15);
+            paddle = {
+                x: logicalWidth / 2 - baseW / 2,
+                y: logicalHeight - 30,
+                w: baseW,
+                h: 14,
+                speed: 8,
+                color: '#06b6d4',
+                laserTimer: 0
+            };
+
+            balls = [{
+                x: logicalWidth / 2,
+                y: logicalHeight - 50,
+                vx: (Math.random() - 0.5) * 6,
+                vy: -6,
+                radius: 7,
+                isFire: false,
+                color: '#38bdf8'
+            }];
+
+            lasers = [];
+            powerups = [];
+            particles = [];
+        }
+
+        // Brick Types & Palette
+        const BRICK_TYPES = [
+            { type: 1, hp: 1, color: '#06b6d4', glow: 'rgba(6,182,212,0.6)', pts: 100 },  // Cyan Normal
+            { type: 2, hp: 2, color: '#ec4899', glow: 'rgba(236,72,153,0.6)', pts: 200 },  // Pink Heavy
+            { type: 3, hp: 3, color: '#eab308', glow: 'rgba(234,179,8,0.6)', pts: 350 },   // Yellow Shielded
+            { type: 4, hp: 1, color: '#10b981', glow: 'rgba(16,185,129,0.8)', pts: 150, explosive: true }, // Green Bomb
+            { type: 5, hp: 5, color: '#a855f7', glow: 'rgba(168,85,247,0.8)', pts: 600, boss: true } // Purple Boss
+        ];
+
+        function generateBricksForStage(stg) {
+            bricks = [];
+            const rows = Math.min(4 + Math.floor(stg / 2), 7);
+            const cols = 9;
+            const padding = 8;
+            const offsetTop = 50;
+            const offsetLeft = 40;
+            const brickW = (logicalWidth - (offsetLeft * 2) - (padding * (cols - 1))) / cols;
+            const brickH = 22;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (Math.random() < 0.15 && stg > 1 && r > 0) continue;
+
+                    let typeObj = BRICK_TYPES[0];
+                    const rand = Math.random();
+
+                    if (stg >= 3 && rand < 0.08 && r === 0) {
+                        typeObj = BRICK_TYPES[4];
+                    } else if (rand < 0.15) {
+                        typeObj = BRICK_TYPES[3];
+                    } else if (rand < 0.4 && stg >= 2) {
+                        typeObj = BRICK_TYPES[2];
+                    } else if (rand < 0.7) {
+                        typeObj = BRICK_TYPES[1];
+                    }
+
+                    bricks.push({
+                        x: offsetLeft + c * (brickW + padding),
+                        y: offsetTop + r * (brickH + padding),
+                        w: brickW,
+                        h: brickH,
+                        hp: typeObj.hp,
+                        maxHp: typeObj.hp,
+                        color: typeObj.color,
+                        glow: typeObj.glow,
+                        pts: typeObj.pts,
+                        explosive: !!typeObj.explosive,
+                        boss: !!typeObj.boss
+                    });
+                }
+            }
+        }
+
+        // ==========================================
+        // 5. PHYSICS & UPDATES
+        // ==========================================
+        function createParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4 + 1;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: Math.random() * 3 + 1,
+                    color: color,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.015
+                });
+            }
+        }
+
+        function update(dt) {
+            if (gameState !== 'PLAYING') return;
+
+            // Keyboard Movement
+            if (keys.left) paddle.x -= paddle.speed * runPerks.paddleSpeed;
+            if (keys.right) paddle.x += paddle.speed * runPerks.paddleSpeed;
+            if (paddle.x < 0) paddle.x = 0;
+            if (paddle.x + paddle.w > logicalWidth) paddle.x = logicalWidth - paddle.w;
+
+            // Automatic Laser Cannon Firing
+            if (runPerks.laserRate > 0) {
+                paddle.laserTimer += dt;
+                const fireInterval = Math.max(0.4 - (runPerks.laserRate * 0.08), 0.15);
+                if (paddle.laserTimer >= fireInterval) {
+                    paddle.laserTimer = 0;
+                    lasers.push({ x: paddle.x + 10, y: paddle.y, vy: -12 });
+                    lasers.push({ x: paddle.x + paddle.w - 10, y: paddle.y, vy: -12 });
+                    audio.playLaser();
+                }
+            }
+
+            // Update Lasers
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                const l = lasers[i];
+                l.y += l.vy;
+                
+                let destroyed = false;
+                for (let b of bricks) {
+                    if (l.x >= b.x && l.x <= b.x + b.w && l.y >= b.y && l.y <= b.y + b.h) {
+                        b.hp -= 1;
+                        createParticles(l.x, l.y, '#ec4899', 4);
+                        audio.playHitBrick(1);
+                        destroyed = true;
+                        if (b.hp <= 0) destroyBrick(b);
+                        break;
+                    }
+                }
+
+                if (destroyed || l.y < 0) {
+                    lasers.splice(i, 1);
+                }
+            }
+
+            // Update Powerups
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const p = powerups[i];
+                p.y += p.vy;
+
+                if (p.x >= paddle.x && p.x <= paddle.x + paddle.w && p.y + p.size >= paddle.y && p.y <= paddle.y + paddle.h) {
+                    applyPowerup(p.type);
+                    createParticles(p.x, p.y, p.color, 12);
+                    audio.playPowerup();
+                    powerups.splice(i, 1);
+                    continue;
+                }
+
+                if (p.y > logicalHeight) {
+                    powerups.splice(i, 1);
+                }
+            }
+
+            // Update Balls
+            for (let i = balls.length - 1; i >= 0; i--) {
+                const ball = balls[i];
+                ball.x += ball.vx;
+                ball.y += ball.vy;
+
+                // Wall Collisions
+                if (ball.x - ball.radius <= 0) {
+                    ball.x = ball.radius;
+                    ball.vx *= -1;
+                    audio.playBounce();
+                } else if (ball.x + ball.radius >= logicalWidth) {
+                    ball.x = logicalWidth - ball.radius;
+                    ball.vx *= -1;
+                    audio.playBounce();
+                }
+
+                if (ball.y - ball.radius <= 0) {
+                    ball.y = ball.radius;
+                    ball.vy *= -1;
+                    audio.playBounce();
+                }
+
+                // Paddle Collision
+                if (ball.y + ball.radius >= paddle.y && ball.y - ball.radius <= paddle.y + paddle.h &&
+                    ball.x >= paddle.x && ball.x <= paddle.x + paddle.w && ball.vy > 0) {
+                    
+                    const hitPos = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+                    const speed = Math.hypot(ball.vx, ball.vy);
+                    const maxAngle = Math.PI / 3;
+                    const newAngle = hitPos * maxAngle;
+
+                    ball.vx = speed * Math.sin(newAngle);
+                    ball.vy = -speed * Math.cos(newAngle);
+                    audio.playBounce();
+                    createParticles(ball.x, paddle.y, '#06b6d4', 6);
+                }
+
+                // Brick Collisions
+                for (let b of bricks) {
+                    if (ball.x + ball.radius > b.x && ball.x - ball.radius < b.x + b.w &&
+                        ball.y + ball.radius > b.y && ball.y - ball.radius < b.y + b.h) {
+                        
+                        b.hp -= ball.isFire ? 2 : 1;
+                        audio.playHitBrick(b.hp);
+                        createParticles(ball.x, ball.y, b.color, 6);
+
+                        if (!ball.isFire) {
+                            ball.vy *= -1;
+                        }
+
+                        if (b.hp <= 0) {
+                            destroyBrick(b);
+                        }
+                        break;
+                    }
+                }
+
+                // Ball fell off bottom
+                if (ball.y - ball.radius > logicalHeight) {
+                    balls.splice(i, 1);
+                }
+            }
+
+            // Check Shield / Game Over
+            if (balls.length === 0) {
+                if (runPerks.shieldCharges > 0) {
+                    runPerks.shieldCharges--;
+                    audio.playPowerup();
+                    balls.push({
+                        x: paddle.x + paddle.w / 2,
+                        y: paddle.y - 15,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: -6,
+                        radius: 7,
+                        isFire: false,
+                        color: '#38bdf8'
+                    });
+                    updateUI();
+                } else {
+                    triggerGameOver('모든 에너지 코어가 파괴되었습니다.');
+                    return;
+                }
+            }
+
+            // Clean up dead bricks & Check Stage Clear
+            bricks = bricks.filter(b => b.hp > 0);
+            if (bricks.length === 0) {
+                stageClear();
+            }
+
+            // Update Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.alpha -= pt.decay;
+                if (pt.alpha <= 0) particles.splice(i, 1);
+            }
+
+            // Combo Decay
+            if (comboTimer > 0) {
+                comboTimer -= dt;
+                if (comboTimer <= 0) comboCount = 0;
+            }
+        }
+
+        function destroyBrick(b) {
+            score += b.pts * (1 + comboCount * 0.2);
+            comboCount++;
+            comboTimer = 2.5;
+            showComboText(`COMBO x${comboCount}!`);
+
+            if (b.explosive) {
+                audio.playExplosion();
+                createParticles(b.x + b.w/2, b.y + b.h/2, '#10b981', 25);
+                for (let adjacent of bricks) {
+                    const dist = Math.hypot((adjacent.x + adjacent.w/2) - (b.x + b.w/2), (adjacent.y + adjacent.h/2) - (b.y + b.h/2));
+                    if (dist < 80 && adjacent !== b) {
+                        adjacent.hp -= 2;
+                    }
+                }
+            }
+
+            const dropChance = 0.35 + (shopData.upgrades.crystalBonus * 0.1);
+            if (Math.random() < dropChance) {
+                const gained = Math.floor(Math.random() * 3) + 1;
+                sessionCrystals += gained;
+                shopData.crystals += gained;
+                saveGameData();
+            }
+
+            if (Math.random() < 0.18) {
+                const types = ['MULTIBALL', 'FIREBALL', 'SHIELD', 'LASER'];
+                const pType = types[Math.floor(Math.random() * types.length)];
+                powerups.push({
+                    x: b.x + b.w / 2,
+                    y: b.y + b.h / 2,
+                    vy: 2.2,
+                    type: pType,
+                    size: 12,
+                    color: pType === 'MULTIBALL' ? '#eab308' : (pType === 'FIREBALL' ? '#ef4444' : '#06b6d4')
+                });
+            }
+
+            updateUI();
+        }
+
+        function applyPowerup(type) {
+            if (type === 'MULTIBALL') {
+                const count = balls.length;
+                for (let i = 0; i < Math.min(count, 3); i++) {
+                    const src = balls[i] || balls[0];
+                    if (src) {
+                        balls.push({
+                            x: src.x,
+                            y: src.y,
+                            vx: (Math.random() - 0.5) * 8,
+                            vy: -Math.abs(src.vy),
+                            radius: 7,
+                            isFire: src.isFire,
+                            color: src.color
+                        });
+                    }
+                }
+            } else if (type === 'FIREBALL') {
+                balls.forEach(b => {
+                    b.isFire = true;
+                    b.color = '#ef4444';
+                });
+                setTimeout(() => {
+                    balls.forEach(b => {
+                        b.isFire = false;
+                        b.color = '#38bdf8';
+                    });
+                }, 6000);
+            } else if (type === 'SHIELD') {
+                runPerks.shieldCharges++;
+                updateUI();
+            } else if (type === 'LASER') {
+                runPerks.laserRate += 1;
+                updateUI();
+            }
+        }
+
+        function stageClear() {
+            gameState = 'ROGUE_CHOICE';
+            audio.playPowerup();
+            showRogueChoiceOverlay();
+            triggerAIHUDCommentary(`STAGE ${stage} 클리어 완료! 차원 전술 모듈을 선택하세요.`);
+        }
+
+        // ==========================================
+        // 6. RENDER ENGINE & GAME LOOP
+        // ==========================================
+        let lastTime = performance.now();
+        function gameLoop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.1);
+            lastTime = now;
+
+            if (gameState === 'PLAYING') {
+                update(dt);
+            }
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+
+            // Grid Background
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.5)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < logicalWidth; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, logicalHeight);
+                ctx.stroke();
+            }
+            for (let y = 0; y < logicalHeight; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(logicalWidth, y);
+                ctx.stroke();
+            }
+
+            // Draw Bottom Shield Line
+            if (runPerks.shieldCharges > 0) {
+                ctx.strokeStyle = '#06b6d4';
+                ctx.shadowColor = '#06b6d4';
+                ctx.shadowBlur = 10;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, logicalHeight - 4);
+                ctx.lineTo(logicalWidth, logicalHeight - 4);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+
+            // Draw Bricks
+            bricks.forEach(b => {
+                ctx.fillStyle = b.color;
+                ctx.shadowColor = b.glow;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.roundRect(b.x, b.y, b.w, b.h, 4);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                if (b.maxHp > 1 && b.hp < b.maxHp) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+                }
+            });
+
+            // Draw Paddle
+            ctx.fillStyle = paddle.color || '#06b6d4';
+            ctx.shadowColor = '#06b6d4';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 6);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            if (runPerks.laserRate > 0) {
+                ctx.fillStyle = '#ec4899';
+                ctx.fillRect(paddle.x + 8, paddle.y - 4, 4, 6);
+                ctx.fillRect(paddle.x + paddle.w - 12, paddle.y - 4, 4, 6);
+            }
+
+            // Draw Lasers
+            lasers.forEach(l => {
+                ctx.fillStyle = '#ec4899';
+                ctx.shadowColor = '#ec4899';
+                ctx.shadowBlur = 8;
+                ctx.fillRect(l.x - 2, l.y, 4, 12);
+                ctx.shadowBlur = 0;
+            });
+
+            // Draw Powerups
+            powerups.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            // Draw Balls
+            balls.forEach(b => {
+                ctx.fillStyle = b.color;
+                ctx.shadowColor = b.color;
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            // Draw Particles
+            particles.forEach(pt => {
+                ctx.save();
+                ctx.globalAlpha = pt.alpha;
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        // ==========================================
+        // 7. EVENT LISTENERS & INITIALIZATION
+        // ==========================================
+        const aiModal = document.getElementById('ai-oracle-modal');
+        const openAiBtn = document.getElementById('ai-oracle-btn');
+        const closeAiBtn = document.getElementById('close-ai-modal-btn');
+        const aiChatForm = document.getElementById('ai-chat-form');
+        const aiChatInput = document.getElementById('ai-chat-input');
+        const aiChatHistory = document.getElementById('ai-chat-history');
+
+        if (openAiBtn && aiModal) {
+            openAiBtn.addEventListener('click', () => {
+                audio.init();
+                aiModal.classList.remove('hidden');
+            });
+        }
+
+        if (closeAiBtn && aiModal) {
+            closeAiBtn.addEventListener('click', () => {
+                aiModal.classList.add('hidden');
+            });
+        }
+
+        document.querySelectorAll('.quick-prompt-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (aiChatInput) {
+                    aiChatInput.value = btn.textContent.replace(/^[\s\S]*?\s/, '');
+                    aiChatForm.dispatchEvent(new Event('submit'));
+                }
+            });
+        });
+
+        if (aiChatForm) {
+            aiChatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const text = aiChatInput.value.trim();
+                if (!text) return;
+
+                const userDiv = document.createElement('div');
+                userDiv.className = 'p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-200 text-right font-medium';
+                userDiv.textContent = text;
+                aiChatHistory.appendChild(userDiv);
+
+                aiChatInput.value = '';
+                aiChatHistory.scrollTop = aiChatHistory.scrollHeight;
+
+                const loadingDiv = document.createElement('div');
+                loadingDiv.className = 'p-3 bg-purple-950/40 border border-purple-800/40 rounded-xl text-purple-300 animate-pulse';
+                loadingDiv.innerHTML = `<div class="font-bold font-orbitron text-purple-400">🤖 MATRIX AI CORE</div> AI가 최적의 답변을 연산하는 중입니다...`;
+                aiChatHistory.appendChild(loadingDiv);
+                aiChatHistory.scrollTop = aiChatHistory.scrollHeight;
+
+                const sysPrompt = `You are MATRIX AI CORE, an intelligent cyberpunk AI embedded in the game 'Neon Breaker Rogue'. Current game state: Stage ${stage}, Score ${score}, Crystals ${shopData.crystals}. Give direct, helpful, energetic sci-fi tips in Korean in 2-3 short sentences. If the user asks for cheat codes, offer a witty lore-friendly recommendation!`;
+                
+                const answer = await callGeminiAPI(text, sysPrompt);
+
+                loadingDiv.classList.remove('animate-pulse');
+                loadingDiv.innerHTML = `
+                    <div class="font-bold font-orbitron text-purple-400 mb-1">🤖 MATRIX AI CORE v3.1</div>
+                    <div>${answer || '시스템에 통신 장애가 발생했습니다. 다시 시도해주세요.'}</div>
+                `;
+                aiChatHistory.scrollTop = aiChatHistory.scrollHeight;
+            });
+        }
+
+        const aiSynthBtn = document.getElementById('ai-synth-perk-btn');
+        if (aiSynthBtn) {
+            aiSynthBtn.addEventListener('click', generateAIGlitchPerk);
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            audio.init();
+            initGameRun();
+        });
+
+        const shopOverlay = document.getElementById('shop-overlay');
+        document.getElementById('open-shop-main-btn').addEventListener('click', () => {
+            audio.init();
+            renderShopUI();
+            shopOverlay.classList.remove('hidden');
+        });
+
+        document.getElementById('open-shop-gameover-btn').addEventListener('click', () => {
+            renderShopUI();
+            hideAllOverlays();
+            shopOverlay.classList.remove('hidden');
+        });
+
+        document.getElementById('close-shop-btn').addEventListener('click', () => {
+            shopOverlay.classList.add('hidden');
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            initGameRun();
+        });
+
+        document.getElementById('resume-btn').addEventListener('click', () => {
+            resumeGame();
+        });
+
+        document.getElementById('pause-toggle-btn').addEventListener('click', () => {
+            if (gameState === 'PLAYING') pauseGame();
+            else if (gameState === 'PAUSED') resumeGame();
+        });
+
+        document.getElementById('sound-btn').addEventListener('click', () => {
+            audio.init();
+            audio.muted = !audio.muted;
+            document.getElementById('sound-btn').textContent = audio.muted ? '🔇' : '🔊';
+        });
+
+        window.onload = function() {
+            resizeCanvas();
+            loadSaveData();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
